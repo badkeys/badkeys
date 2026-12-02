@@ -265,7 +265,8 @@ def checkcrt(rawcert, checks=defaultchecks.keys(), keyrecover=False):
         try:
             ocrt = OpenSSL.crypto.load_certificate(OpenSSL.crypto.FILETYPE_PEM, rawcert)
             pubkey = ocrt.get_pubkey().to_cryptography_key()
-        except (OpenSSL.crypto.Error, cryptography.exceptions.UnsupportedAlgorithm):
+        except (OpenSSL.crypto.Error, cryptography.exceptions.UnsupportedAlgorithm,
+                ValueError):
             return eret
     if not pubkey and not pyopenssl_available:
         return eret

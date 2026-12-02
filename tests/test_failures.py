@@ -31,7 +31,9 @@ class TestFailures(unittest.TestCase):
         for fn in os.listdir(indir):
             indata = pathlib.Path(os.path.join(indir, fn)).read_text()
             r = badkeys.detectandcheck(indata)
-            self.assertEqual(r["type"], "unparseable")
+            # can be "unsupported" if fallback parser is activated and
+            # cryptography indicated lack of support
+            self.assertIn(r["type"], {"unparseable", "unsupported"})
 
     def test_unsupported(self):
         indir = os.path.join(TDPATH, "unsupported")
@@ -40,7 +42,7 @@ class TestFailures(unittest.TestCase):
             r = badkeys.detectandcheck(indata)
             # some "unsupported" inputs return "unparseable" due to
             # cryptography's API behavior
-            self.assertIn(r["type"], ["unparseable", "unsupported"])
+            self.assertIn(r["type"], {"unparseable", "unsupported"})
 
 
 if __name__ == "__main__":
