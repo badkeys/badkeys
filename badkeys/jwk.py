@@ -1,7 +1,7 @@
 import base64
 import binascii
 
-from .checks import checkall, checkrsa
+from .checks import checkall, checkec, checkrsa
 
 # See https://www.iana.org/assignments/jose/jose.xhtml
 VALIDCURVES = ["P-256", "P-384", "P-521", "Ed25519", "Ed448", "X25519", "X448", "secp256k1"]
@@ -37,7 +37,8 @@ def checkjwk(key, checks, keyrecover=False):
             r["curve"] = key["crv"].lower().replace("-", "")
             r["x"] = _ub64toint(key["x"])
             r["y"] = _ub64toint(key["y"])
-            r["results"] = checkall(r["x"], checks=checks)
+            r["results"] = checkec(r["x"], r["curve"], y=r["y"], checks=checks,
+                                   keyrecover=keyrecover)
         elif key["kty"] == "OKP":
             if "x" not in key or key["x"] == "" \
                or not isinstance(key["x"], str) \

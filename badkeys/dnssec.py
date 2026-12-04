@@ -1,7 +1,7 @@
 import base64
 import binascii
 
-from .checks import checkall, checkrsa
+from .checks import checkall, checkec, checkrsa
 
 
 def checkdnskey(rec, checks, keyrecover=False):
@@ -72,6 +72,6 @@ def checkdnskey(rec, checks, keyrecover=False):
         r["x"] = int.from_bytes(key, byteorder="big")
     if "x" in r:
         r["type"] = "ec"
-        r["results"] = checkall(r["x"], checks=checks)
+        r["results"] = checkec(r["x"], r["curve"], checks=checks, keyrecover=keyrecover)
         return r
     return {"type": "unsupported", "results": {}}
