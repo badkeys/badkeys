@@ -1,0 +1,6 @@
+{
+  "kty": "RSA",
+  "n": "AA",
+  "e": "AA",
+  "kid": "Regression test for RSA n=0, e=0"
+}

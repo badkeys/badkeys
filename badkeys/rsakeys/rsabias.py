@@ -16,6 +16,9 @@ def _bitpct(x):
 
 
 def rsabias(n, e=0):  # noqa: ARG001
+    if n < 6:
+        return False
+
     pct = _bitpct(n)
 
     # For smaller keys, use a slightly larger threshold to

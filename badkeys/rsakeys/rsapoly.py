@@ -30,6 +30,9 @@ def _checkbits(n, width, bitmask):
 
 
 def rsapoly(n, e=0):  # noqa: ARG001
+    if n < 6:
+        return False
+
     pct = _bitpct(n)
     if pct >= 40:
         return False
