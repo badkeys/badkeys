@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import (dh, dsa, ec, ed448, ed255
 
 from .allkeys import blocklist
 from .dsakeys import dsasparse
+from .eckeys import ecrecover, ecsmall
 from .rsakeys import (fermat, pattern, roca, rsabias, rsainvalid, rsapoly, rsarecover, rsawarnings,
                       sharedprimes, smalld, smallfactors, xzbackdoor)
 
@@ -67,7 +68,12 @@ defaultchecks = {
         "type": "dsa",
         "function": dsasparse,
         "desc": "DSA sparse key vulnerability"
-    }
+    },
+    "ecsmall": {
+        "type": "ec",
+        "function": ecsmall,
+        "desc": "Small EC private key (d or n-d < 2^8)",
+    },
 }
 
 warningchecks = {
@@ -122,7 +128,8 @@ def _checkkey(key, checks, keyrecover=False):
             r["curve"] = r["curve"][3:-2]
         r["x"] = key.public_numbers().x
         r["y"] = key.public_numbers().y
-        r["results"] = checkall(r["x"], checks=checks)
+        r["results"] = checkec(r["x"], r["curve"], y=r["y"], checks=checks,
+                               keyrecover=keyrecover)
     elif isinstance(key, dsa.DSAPublicKey):
         r["type"] = "dsa"
         r["y"] = key.public_numbers().y
@@ -200,6 +207,27 @@ def checkdsa(y, p=0, checks=defaultchecks.keys()):
         else:
             continue
         if r is not False:
+            results[check] = r
+    return results
+
+
+def checkec(x, curve, y=None, checks=defaultchecks.keys(), keyrecover=False):
+    # y is optional, EC checks only need the x coordinate
+    results = {}
+    for check in checks:
+        callcheck = allchecks[check]["function"]
+        if allchecks[check]["type"] == "ec":
+            r = callcheck(x, curve=curve, y=y)
+        elif allchecks[check]["type"] == "all":
+            r = callcheck(x)
+        else:
+            continue
+        if r is not False:
+            # Without y, d may belong to the negated key
+            if keyrecover and "d" in r and y is not None:
+                pemkey = ecrecover(r["d"], curve, x=x, y=y)
+                if pemkey:
+                    r["privatekey"] = pemkey
             results[check] = r
     return results
 
