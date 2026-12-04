@@ -19,6 +19,16 @@ class TestRegressions(unittest.TestCase):
         r = badkeys.checkpubkey(key, checks=["xzbackdoor"])
         self.assertFalse(r["results"])
 
+    def test_rsa_tiny_n(self):
+        # Division by zero in rsapoly/rsabias with n=0 or n=1
+        # (some cryptography versions reject n=0 in PEM keys, JWK always passes it)
+        allchecks = list(badkeys.allchecks.keys())
+        for n in [0, 1]:
+            r = badkeys.checkrsa(n, e=65537, checks=allchecks)
+            self.assertTrue("rsainvalid" in r)
+        r = badkeys.checkjwk({"kty": "RSA", "n": "AA", "e": "AQAB"}, checks=allchecks)
+        self.assertTrue("rsainvalid" in r["results"])
+
 
 if __name__ == "__main__":
     unittest.main()
