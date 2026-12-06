@@ -37,6 +37,14 @@ def _sighandler(_signum, _handler):
 
 
 def _printresults(key, where, args):
+    if key["type"] == "hybrid":
+        for res in key["results"]:
+            _printresults_single(res, where, args)
+    else:
+        _printresults_single(key, where, args)
+
+
+def _printresults_single(key, where, args):
     if args.json:
         jout = key
         jout["where"] = where

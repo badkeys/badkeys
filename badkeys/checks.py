@@ -299,12 +299,17 @@ def checksshprivkey(sshkey, checks=defaultchecks.keys(), keyrecover=False):
         # UnsupportedAlgorithm: unsupported key types, e.g., sk-*
         # TypeError: password-protected keys
         return _reterr("unsupported", e)
-    return _checkkey(pkey.public_key(), checks, keyrecover=keyrecover)
+    pubkey = pkey.public_key()
+    if isinstance(pubkey, serialization.ssh.MLDSA44Ed25519PublicKey):
+        res1 = _checkkey(pubkey._mldsa_key, checks, keyrecover=keyrecover)
+        res2 = _checkkey(pubkey._ed25519_key, checks, keyrecover=keyrecover)
+        return {"type": "hybrid", "results": [res1, res2]}
+    return _checkkey(pubkey, checks, keyrecover=keyrecover)
 
 
 def checksshpubkey(sshkey, checks=defaultchecks.keys(), keyrecover=False):
     try:
-        pkey = serialization.load_ssh_public_key(sshkey.encode())
+        pubkey = serialization.load_ssh_public_key(sshkey.encode())
     except ValueError as e:
         # ValueError: defect keys, non-standard DSA keys (!=1024 bit)
         return _reterr("unparseable", e)
@@ -312,7 +317,11 @@ def checksshpubkey(sshkey, checks=defaultchecks.keys(), keyrecover=False):
         # UnsupportedAlgorithm: unsupported key types
         # NotImplementedError: unsupported EC point format
         return _reterr("unsupported", e)
-    return _checkkey(pkey, checks, keyrecover=keyrecover)
+    if isinstance(pubkey, serialization.ssh.MLDSA44Ed25519PublicKey):
+        res1 = _checkkey(pubkey._mldsa_key, checks, keyrecover=keyrecover)
+        res2 = _checkkey(pubkey._ed25519_key, checks, keyrecover=keyrecover)
+        return {"type": "hybrid", "results": [res1, res2]}
+    return _checkkey(pubkey, checks, keyrecover=keyrecover)
 
 
 def detectandcheck(inkey, checks=defaultchecks.keys(), keyrecover=False):

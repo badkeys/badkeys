@@ -94,6 +94,16 @@ class TestBlocklist(unittest.TestCase):
         self.assertTrue("blocklist" not in r["results"])
         self.assertTrue(r["type"] == "mldsa65")
 
+    # Test keys in post-quantum hybrid formats like mldsa44-ed25519
+    # TODO: Add pubkey in mldsa87-p384 format once supported
+    @unittest.skipUnless(os.environ.get("RUN_ONLINETESTS"), "Skipping blocklist tests")
+    def test_postquantumhybridbl(self):
+        key = pathlib.Path(f"{TDPATH}mldsa44-ed25519-sshpriv.key").read_text()
+        r = badkeys.detectandcheck(key, checks=["blocklist"])
+        self.assertTrue(r["type"] == "hybrid")
+        for subresult in r["results"]:
+            self.assertTrue("blocklist" in subresult["results"])
+
 
 if __name__ == "__main__":
     unittest.main()
