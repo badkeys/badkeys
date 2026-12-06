@@ -1,4 +1,4 @@
-__all__ = ["dsasparse"]
+__all__ = ["dsasparse", "dsawarnings"]
 
 from .dsasparse import dsasparse
 from .dsawarnings import dsawarnings
