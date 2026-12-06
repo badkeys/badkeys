@@ -12,9 +12,9 @@ import badkeys
 TDPATH = os.path.join(os.path.dirname(__file__), "data")
 
 
-class TestSmalld(unittest.TestCase):
+class TestRsaSmalld(unittest.TestCase):
 
-    def test_smalld(self):
+    def test_rsasmalld(self):
 
         # Use all checks except blocklist to make sure they have no
         # issues with large d RSA values
@@ -24,21 +24,21 @@ class TestSmalld(unittest.TestCase):
         # key with mixed-up d/e values (d=65537)
         key = pathlib.Path(f"{TDPATH}/rsa-small-d.key").read_text()
         r = badkeys.detectandcheck(key, checks=mychecks)
-        self.assertTrue("smalld" in r["results"])
+        self.assertTrue("rsasmalld" in r["results"])
         self.assertTrue("rsawarnings" in r["results"])
         self.assertTrue(r["results"]["rsawarnings"]["subtest"] == "exponent_not_65537")
 
         # key with large e, but otherwise correct (FIPS test vector)
         key = pathlib.Path(f"{TDPATH}/rsa-large-e.key").read_text()
         r = badkeys.detectandcheck(key, checks=mychecks)
-        self.assertFalse("smalld" in r["results"])
+        self.assertFalse("rsasmalld" in r["results"])
         self.assertTrue("rsawarnings" in r["results"])
         self.assertTrue(r["results"]["rsawarnings"]["subtest"] == "exponent_not_65537")
 
         # regression test for division by zero bug
         key = pathlib.Path(f"{TDPATH}/rsa-smalld-divzero.key").read_text()
         r = badkeys.detectandcheck(key, checks=mychecks)
-        self.assertFalse("smalld" in r["results"])
+        self.assertFalse("rsasmalld" in r["results"])
         self.assertTrue("rsawarnings" in r["results"])
 
 

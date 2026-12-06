@@ -9,8 +9,8 @@ from cryptography.hazmat.primitives.asymmetric import (dh, dsa, ec, ed448, ed255
 
 from .allkeys import blocklist
 from .dsakeys import dsasparse
-from .rsakeys import (fermat, pattern, roca, rsabias, rsainvalid, rsapoly, rsarecover, rsawarnings,
-                      sharedprimes, smalld, smallfactors, xzbackdoor)
+from .rsakeys import (fermat, pattern, roca, rsabias, rsainvalid, rsapoly, rsarecover, rsasmalld,
+                      rsawarnings, sharedprimes, smallfactors, xzbackdoor)
 
 try:
     import OpenSSL
@@ -48,10 +48,10 @@ defaultchecks = {
         "function": sharedprimes,
         "desc": "Shared prime factors (batchgcd)",
     },
-    "smalld": {
+    "rsasmalld": {
         "type": "rsa",
-        "function": smalld,
-        "desc": "Small private d (Wiener's attack)",
+        "function": rsasmalld,
+        "desc": "RSA small private d (Wiener's attack)",
     },
     "smallfactors": {
         "type": "rsa",

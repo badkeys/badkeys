@@ -46,7 +46,7 @@ def convergents_from_contfrac(contfrac: Iterable[int]) -> Iterator[tuple[int, in
         n_, d_ = n, d
 
 
-def smalld(n, e):
+def rsasmalld(n, e):
     # it makes no sense to test with small e
     if e.bit_length() <= 32:
         return False
