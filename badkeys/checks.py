@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives.asymmetric import (dh, dsa, ec, ed448, ed255
                                                        rsa, x448, x25519)
 
 from .allkeys import blocklist
-from .dsakeys import dsasparse
+from .dsakeys import dsasparse, dsawarnings
 from .rsakeys import (fermat, pattern, roca, rsabias, rsainvalid, rsapoly, rsarecover, rsasmalld,
                       rsawarnings, sharedprimes, smallfactors, xzbackdoor)
 
@@ -71,6 +71,11 @@ defaultchecks = {
 }
 
 warningchecks = {
+    "dsawarnings": {
+        "type": "dsa",
+        "function": dsawarnings,
+        "desc": "DSA warnings (always discouraged)"
+    },
     "rsawarnings": {
         "type": "rsa",
         "function": rsawarnings,
