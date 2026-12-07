@@ -330,6 +330,20 @@ def checksshpubkey(sshkey, checks=defaultchecks.keys(), keyrecover=False):
 
 
 def detectandcheck(inkey, checks=defaultchecks.keys(), keyrecover=False):
+    if isinstance(inkey, bytes):
+        if inkey.startswith((b"-----BEGIN PGP PUBLIC KEY BLOCK-----",
+                             b"-----BEGIN PGP PRIVATE KEY BLOCK-----", b"KBXf")) \
+           or (inkey and inkey[0] & 0x80):
+            from .openpgp import checkopenpgp
+
+            return checkopenpgp(inkey, checks=checks, keyrecover=keyrecover)
+        inkey = inkey.decode(errors="replace")
+    elif "-----BEGIN PGP PUBLIC KEY BLOCK-----" in inkey \
+         or "-----BEGIN PGP PRIVATE KEY BLOCK-----" in inkey:
+        from .openpgp import checkopenpgp
+
+        return checkopenpgp(inkey, checks=checks, keyrecover=keyrecover)
+
     if "-----BEGIN CERTIFICATE-----" in inkey:
         return checkcrt(inkey, checks, keyrecover=keyrecover)
     if "-----BEGIN CERTIFICATE REQUEST-----" in inkey:
