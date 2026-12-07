@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import (dh, dsa, ec, ed448, ed255
 
 from .allkeys import blocklist
 from .dsakeys import dsasparse, dsawarnings
+from .eckeys import loworder
 from .rsakeys import (fermat, pattern, roca, rsabias, rsainvalid, rsapoly, rsarecover, rsasmalld,
                       rsawarnings, sharedprimes, smallfactors, xzbackdoor)
 
@@ -62,6 +63,11 @@ defaultchecks = {
         "type": "all",
         "function": blocklist,
         "desc": "Blocklists of compromised keys",
+    },
+    "loworder": {
+        "type": "ecraw",
+        "function": loworder,
+        "desc": "Low-order X25519/X448 and Ed25519/Ed448 public keys",
     },
     "dsasparse": {
         "type": "dsa",
@@ -146,7 +152,7 @@ def _checkkey(key, checks, keyrecover=False):
         pub_b = key.public_bytes(encoding=serialization.Encoding.Raw,
                                  format=serialization.PublicFormat.Raw)
         r["pub"] = int.from_bytes(pub_b, byteorder="big")
-        r["results"] = checkall(r["pub"], checks=checks)
+        r["results"] = checkecraw(pub_b, r["curve"], checks=checks)
     elif isinstance(key, dh.DHPublicKey):
         r["type"] = "dh"
         try:
@@ -202,6 +208,21 @@ def checkdsa(y, p=0, checks=defaultchecks.keys()):
             r = callcheck(y, p=p)
         elif allchecks[check]["type"] == "all":
             r = callcheck(y)
+        else:
+            continue
+        if r is not False:
+            results[check] = r
+    return results
+
+
+def checkecraw(pub, curve, checks=defaultchecks.keys()):
+    results = {}
+    for check in checks:
+        callcheck = allchecks[check]["function"]
+        if allchecks[check]["type"] == "ecraw":
+            r = callcheck(pub, curve=curve)
+        elif allchecks[check]["type"] == "all":
+            r = callcheck(int.from_bytes(pub, byteorder="big"))
         else:
             continue
         if r is not False:

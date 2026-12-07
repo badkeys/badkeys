@@ -1,17 +1,20 @@
 import base64
 import binascii
 
-from .checks import checkall, checkrsa
+from .checks import _reterr, checkall, checkecraw, checkrsa
 
 # See https://www.iana.org/assignments/jose/jose.xhtml
 VALIDCURVES = ["P-256", "P-384", "P-521", "Ed25519", "Ed448", "X25519", "X448", "secp256k1"]
 
 
-def _ub64toint(b64):
+def _ub64tobytes(b64):
     fb64 = b64.replace(" ", "").encode()
     pad = b"=" * ((-len(fb64)) % 4)
-    raw = base64.urlsafe_b64decode(fb64 + pad)
-    return int.from_bytes(raw, byteorder="big")
+    return base64.urlsafe_b64decode(fb64 + pad)
+
+
+def _ub64toint(b64):
+    return int.from_bytes(_ub64tobytes(b64), byteorder="big")
 
 
 def checkjwk(key, checks, keyrecover=False):
@@ -45,9 +48,16 @@ def checkjwk(key, checks, keyrecover=False):
                 return {"type": "unparseable", "results": {}}
             r["type"] = "ec"
             r["curve"] = key["crv"].lower()
-            r["x"] = _ub64toint(key["x"])
+            raw = _ub64tobytes(key["x"])
+            r["x"] = int.from_bytes(raw, byteorder="big")
             # no y coordinate for ed25519/ed448
-            r["results"] = checkall(r["x"], checks=checks)
+            if r["curve"] in {"ed25519", "ed448", "x25519", "x448"}:
+                try:
+                    r["results"] = checkecraw(raw, r["curve"], checks=checks)
+                except ValueError as e:
+                    return _reterr("unparseable", e)
+            else:
+                r["results"] = checkall(r["x"], checks=checks)
         else:
             return {"type": "unsupported", "results": {}}
     except (binascii.Error, UnicodeEncodeError):
