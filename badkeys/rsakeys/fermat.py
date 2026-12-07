@@ -7,14 +7,15 @@ def fermat(n, e=65535):  # noqa: ARG001
     if n <= 5:
         return False
 
-    a = gmpy2.isqrt(n)
+    start = gmpy2.isqrt(n)
 
-    c = 0
-    while not gmpy2.is_square(a**2 - n):
-        a += 1
-        c += 1
-        if c > tries:
-            return False
+    for c in range(tries + 1):
+        a = start + c
+        if gmpy2.is_square(a**2 - n):
+            break
+    else:
+        return _perfectpower(n)
+
     bsq = a**2 - n
     b = gmpy2.isqrt(bsq)
     # Technically it should not matter whether p or q is larger,
@@ -27,3 +28,17 @@ def fermat(n, e=65535):  # noqa: ARG001
     if b == 0:
         ret["subtest"] = "square"
     return ret
+
+
+def _perfectpower(n):
+    if not gmpy2.is_power(n):
+        return False
+
+    # Squares already succeeded in Fermat; only odd prime exponents are needed here.
+    exponent = 3
+    while True:
+        root, exact = gmpy2.iroot(n, exponent)
+        if exact:
+            q = int(root)
+            return {"detected": True, "subtest": "perfect_power", "p": n // q, "q": q}
+        exponent = int(gmpy2.next_prime(exponent))

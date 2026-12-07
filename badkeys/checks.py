@@ -26,7 +26,7 @@ defaultchecks = {
     "fermat": {
         "type": "rsa",
         "function": fermat,
-        "desc": "Fermat factorization / close prime vulnerability",
+        "desc": "Fermat factorization / close primes and perfect powers",
     },
     "roca": {
         "type": "rsa",
