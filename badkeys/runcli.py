@@ -1,4 +1,5 @@
 import argparse
+import binascii
 import json
 import re
 import signal
@@ -51,6 +52,16 @@ def _printresults_single(key, where, args):
         for val in ["n", "e", "x", "y"]:
             if val in jout:
                 jout[val] = f"{jout[val]:x}"
+        if "pub" in jout and isinstance(jout["pub"], bytes):
+            jout["pub"] = binascii.hexlify(jout["pub"]).decode()
+        if "pub" in jout and isinstance(jout["pub"], int):
+            if jout["curve"] == "x448":
+                pad = 112
+            elif jout["curve"] == "ed448":
+                pad = 114
+            else:
+                pad = 64
+            jout["pub"] = f"{jout['pub']:0{pad}x}"
         for result in jout["results"]:
             for val in ["p", "q", "e"]:
                 if val in jout["results"][result]:
