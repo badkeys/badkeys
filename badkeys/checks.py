@@ -4,13 +4,35 @@ import warnings
 import cryptography
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import (dh, dsa, ec, ed448, ed25519, mldsa, mlkem,
-                                                       rsa, x448, x25519)
+from cryptography.hazmat.primitives.asymmetric import (
+    dh,
+    dsa,
+    ec,
+    ed448,
+    ed25519,
+    mldsa,
+    mlkem,
+    rsa,
+    x448,
+    x25519,
+)
 
 from .allkeys import blocklist
 from .dsakeys import dsasparse, dsawarnings
-from .rsakeys import (fermat, pattern, roca, rsabias, rsainvalid, rsapoly, rsarecover, rsasmalld,
-                      rsawarnings, sharedprimes, smallfactors, xzbackdoor)
+from .rsakeys import (
+    fermat,
+    pattern,
+    roca,
+    rsabias,
+    rsainvalid,
+    rsapoly,
+    rsarecover,
+    rsasmalld,
+    rsawarnings,
+    sharedprimes,
+    smallfactors,
+    xzbackdoor,
+)
 
 try:
     import OpenSSL
@@ -20,6 +42,53 @@ except ImportError:
 
 
 RSA_MAX_SIZE = 8192
+DH_MAX_EXPONENT = 65536
+
+
+def dhrecover(y, p, g, q=None):
+    """Recover an exponent for trivial or small-exponent DH keys."""
+    if p < 2:
+        return None
+
+    generator = g % p
+    target = y % p
+    if generator == 0:
+        if target != 0:
+            return None
+        x = 1
+    elif target == 1:
+        x = 0
+    else:
+        max_exponent = DH_MAX_EXPONENT
+        if q is not None:
+            if q < 2:
+                return None
+            max_exponent = min(max_exponent, q - 1)
+
+        value = 1
+        x = None
+        for exponent in range(1, max_exponent + 1):
+            value = value * generator % p
+            if value == target:
+                x = exponent
+                break
+            if value == 1:
+                break
+        if x is None:
+            return None
+
+    result = {"detected": True, "x": x}
+    try:
+        parameters = dh.DHParameterNumbers(p, g, q)
+        public = dh.DHPublicNumbers(y, parameters)
+        private = dh.DHPrivateNumbers(x, public).private_key()
+        result["privatekey"] = private.private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption()).decode("ascii")
+    except ValueError as ex:
+        result["keyrecover_error"] = str(ex)
+    return result
+
 
 # List of available checks
 defaultchecks = {
@@ -135,8 +204,6 @@ def _checkkey(key, checks, keyrecover=False):
         r["q"] = key.parameters().parameter_numbers().q
         r["g"] = key.parameters().parameter_numbers().g
         r["bits"] = key.key_size
-        # we currently have no checks using the q, g parameters,
-        # they could be added in the future
         r["results"] = checkdsa(r["y"], p=r["p"], checks=checks)
     elif isinstance(key, (ed25519.Ed25519PublicKey, x25519.X25519PublicKey,
                           x448.X448PublicKey, ed448.Ed448PublicKey)):
@@ -150,11 +217,17 @@ def _checkkey(key, checks, keyrecover=False):
     elif isinstance(key, dh.DHPublicKey):
         r["type"] = "dh"
         try:
-            r["y"] = key.public_numbers().y
+            numbers = key.public_numbers()
         except ValueError:
             # happens with e.g. very small (<512) DH keys
             return {"type": "unparseable", "results": {}}
-        r["results"] = checkall(r["y"], checks=checks)
+        r["y"] = numbers.y
+        r["p"] = numbers.parameter_numbers.p
+        r["g"] = numbers.parameter_numbers.g
+        r["q"] = numbers.parameter_numbers.q
+        r["bits"] = key.key_size
+        r["results"] = checkdh(r["y"], p=r["p"], g=r["g"], q=r["q"], checks=checks,
+                               keyrecover=keyrecover)
     elif isinstance(key, (mldsa.MLDSA44PublicKey, mldsa.MLDSA65PublicKey, mldsa.MLDSA87PublicKey,
                           mlkem.MLKEM768PublicKey, mlkem.MLKEM1024PublicKey)):
         r["type"] = type(key).__name__[0:-9].lower()
@@ -206,6 +279,25 @@ def checkdsa(y, p=0, checks=defaultchecks.keys()):
             continue
         if r is not False:
             results[check] = r
+    return results
+
+
+def checkdh(y, p, g, q=None, checks=defaultchecks.keys(), keyrecover=False):
+    results = {}
+    for check in checks:
+        callcheck = allchecks[check]["function"]
+        if allchecks[check]["type"] == "dh":
+            r = callcheck(y, p=p, g=g, q=q)
+        elif allchecks[check]["type"] == "all":
+            r = callcheck(y)
+        else:
+            continue
+        if r is not False:
+            results[check] = r
+    if keyrecover:
+        recovered = dhrecover(y, p, g, q)
+        if recovered:
+            results["dhrecover"] = recovered
     return results
 
 
