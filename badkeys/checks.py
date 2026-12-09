@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives.asymmetric import (dh, dsa, ec, ed448, ed255
                                                        rsa, x448, x25519)
 
 from .allkeys import blocklist
-from .dsakeys import dsasparse, dsawarnings
+from .dsakeys import dsainvalid, dsasparse, dsawarnings
 from .rsakeys import (fermat, pattern, roca, rsabias, rsainvalid, rsapoly, rsarecover, rsasmalld,
                       rsawarnings, sharedprimes, smallfactors, xzbackdoor)
 
@@ -62,6 +62,11 @@ defaultchecks = {
         "type": "all",
         "function": blocklist,
         "desc": "Blocklists of compromised keys",
+    },
+    "dsainvalid": {
+        "type": "dsa",
+        "function": dsainvalid,
+        "desc": "DSA keys with invalid parameters or public values",
     },
     "dsasparse": {
         "type": "dsa",
@@ -135,9 +140,7 @@ def _checkkey(key, checks, keyrecover=False):
         r["q"] = key.parameters().parameter_numbers().q
         r["g"] = key.parameters().parameter_numbers().g
         r["bits"] = key.key_size
-        # we currently have no checks using the q, g parameters,
-        # they could be added in the future
-        r["results"] = checkdsa(r["y"], p=r["p"], checks=checks)
+        r["results"] = checkdsa(r["y"], p=r["p"], q=r["q"], g=r["g"], checks=checks)
     elif isinstance(key, (ed25519.Ed25519PublicKey, x25519.X25519PublicKey,
                           x448.X448PublicKey, ed448.Ed448PublicKey)):
         r["type"] = "ec"
@@ -194,12 +197,13 @@ def checkrsa(n, e=65537, checks=defaultchecks.keys(), keyrecover=False):
     return results
 
 
-def checkdsa(y, p=0, checks=defaultchecks.keys()):
+def checkdsa(y, p, checks=defaultchecks.keys(), *, q, g):
+    """Check a DSA public value with all three required domain parameters."""
     results = {}
     for check in checks:
         callcheck = allchecks[check]["function"]
         if allchecks[check]["type"] == "dsa":
-            r = callcheck(y, p=p)
+            r = callcheck(y, p=p, q=q, g=g)
         elif allchecks[check]["type"] == "all":
             r = callcheck(y)
         else:
