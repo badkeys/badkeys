@@ -11,6 +11,8 @@ from .smallfactors import smallfactors
 
 def _bitpct(x):
     bitlen = x.bit_length()
+    if bitlen == 0:
+        return 0
     bitset = x.bit_count()
     return bitset * 100 // bitlen
 

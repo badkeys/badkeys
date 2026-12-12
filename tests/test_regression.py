@@ -19,6 +19,14 @@ class TestRegressions(unittest.TestCase):
         r = badkeys.checkpubkey(key, checks=["xzbackdoor"])
         self.assertFalse(r["results"])
 
+    def test_rsapoly_divzero(self):
+        # The rsapoly test divides the number of set bits in the lower half
+        # of the key by the bit length, which can be zero. This needs to
+        # be handled separately and caused a crash in previous versions.
+        key = pathlib.Path(f"{TDPATH}/rsapoly-divzero-regression.key").read_text()
+        r = badkeys.checkpubkey(key, checks=["rsapoly"])
+        self.assertTrue(r["type"] == "rsa")
+
 
 if __name__ == "__main__":
     unittest.main()
