@@ -48,7 +48,7 @@ def parsedkim(line):
             return "base64error"
         try:
             pubkey = serialization.load_der_public_key(rawkey)
-        except ValueError, cryptography.exceptions.UnsupportedAlgorithm:
+        except ValueError:
             try:
                 serialization.load_der_private_key(rawkey, password=None,
                                                    unsafe_skip_rsa_key_validation=True)
