@@ -250,7 +250,8 @@ def runcli():
             with open(fn) as f:
                 try:
                     j = json.load(f)
-                except (json.decoder.JSONDecodeError, UnicodeDecodeError, ValueError):
+                except (json.decoder.JSONDecodeError, UnicodeDecodeError, ValueError,
+                        RecursionError):
                     _warnmsg(f"No valid JSON, {_esc(fn)}")
                     continue
             if isinstance(j, dict) and "kty" in j:
