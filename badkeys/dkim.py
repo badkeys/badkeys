@@ -48,13 +48,17 @@ def parsedkim(line):
             return "base64error"
         try:
             pubkey = serialization.load_der_public_key(rawkey)
-        except ValueError:
+        except ValueError, cryptography.exceptions.UnsupportedAlgorithm:
             try:
                 serialization.load_der_private_key(rawkey, password=None,
                                                    unsafe_skip_rsa_key_validation=True)
                 return "privleak"
             except ValueError:
                 pass
+            except TypeError:
+                return "privpass"
+            except cryptography.exceptions.UnsupportedAlgorithm:
+                return "privunsupported"
             return "keyparseerror"
         except cryptography.exceptions.UnsupportedAlgorithm:
             return "unsupportednotrsa"
