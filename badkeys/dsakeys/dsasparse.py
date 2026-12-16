@@ -3,7 +3,7 @@
 #
 # Part of badkeys: https://badkeys.info/
 
-def dsasparse(y, p=0):  # noqa: ARG001
+def dsasparse(y, p=0, q=0, g=0):  # noqa: ARG001
     if p.bit_length() != 1024 or (p >> 1000) != 0x800000:
         return False
     p_ = p >> 168
