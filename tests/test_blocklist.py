@@ -7,7 +7,11 @@ import os
 import pathlib
 import unittest
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import dh
+
 import badkeys
+from badkeys.checks import checkdh, dhrecover
 
 TDPATH = f"{os.path.dirname(__file__)}/data/"
 
@@ -103,6 +107,28 @@ class TestBlocklist(unittest.TestCase):
         self.assertTrue(r["type"] == "hybrid")
         for subresult in r["results"]:
             self.assertTrue("blocklist" in subresult["results"])
+
+
+class TestDH(unittest.TestCase):
+    def test_dh_recovery_is_opt_in(self):
+        self.assertEqual(checkdh(8, p=23, g=2, q=11, checks=[]), {})
+        result = checkdh(8, p=23, g=2, q=11, checks=[], keyrecover=True)
+        self.assertEqual(result["dhrecover"]["x"], 3)
+
+    def test_dh_recovery_stops_when_exponent_is_not_found(self):
+        self.assertIsNone(dhrecover(0, p=8191, g=17, q=4095))
+
+    def test_dh_pem_recovery(self):
+        pem = pathlib.Path(f"{TDPATH}dh-ok.key").read_bytes()
+        parameters = serialization.load_pem_public_key(pem).public_numbers().parameter_numbers
+        public = dh.DHPublicNumbers(pow(parameters.g, 3, parameters.p), parameters).public_key()
+        public_pem = public.public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+
+        result = badkeys.checkpubkey(public_pem.decode(), checks=[], keyrecover=True)
+        recovered = result["results"]["dhrecover"]
+        self.assertEqual(recovered["x"], 3)
+        self.assertIn("BEGIN PRIVATE KEY", recovered["privatekey"])
 
 
 if __name__ == "__main__":
