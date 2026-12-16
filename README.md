@@ -37,8 +37,10 @@ badkeys test.crt my.key
 
 It will automatically try to detect the file format. Supported are public and private
 keys in PEM format (both PKCS #1 and PKCS #8), X.509 certificates, certificate signing
-requests (CSRs) and SSH public keys. You can find some test keys in the _tests/data_
-directory.
+requests (CSRs), SSH public keys, and public OpenPGP keys exported by GnuPG. The
+command-line tool accepts ASCII-armored OpenPGP keys; the Python
+`badkeys.checkopenpgp` API also accepts binary exports. OpenPGP secret keys and GnuPG
+keybox files are not supported. You can find some test keys in the _tests/data_ directory.
 
 By default, badkeys will only output information about vulnerable keys, meaning no
 output will be generated if no vulnerabilities are found. The _-a_ parameter creates
