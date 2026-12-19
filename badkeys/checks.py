@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import (dh, dsa, ec, ed448, ed255
 
 from .allkeys import blocklist
 from .dsakeys import dsasparse, dsawarnings
+from .eckeys import ecwarnings
 from .rsakeys import (fermat, pattern, roca, rsabias, rsainvalid, rsapoly, rsarecover, rsasmalld,
                       rsawarnings, sharedprimes, smallfactors, xzbackdoor)
 
@@ -76,6 +77,11 @@ warningchecks = {
         "function": dsawarnings,
         "desc": "DSA warnings (always discouraged)"
     },
+    "ecwarnings": {
+        "type": "ec",
+        "function": ecwarnings,
+        "desc": "Elliptic Curve warnings"
+    },
     "rsawarnings": {
         "type": "rsa",
         "function": rsawarnings,
@@ -127,7 +133,7 @@ def _checkkey(key, checks, keyrecover=False):
             r["curve"] = r["curve"][3:-2]
         r["x"] = key.public_numbers().x
         r["y"] = key.public_numbers().y
-        r["results"] = checkall(r["x"], checks=checks)
+        r["results"] = checkec(r["x"], r["y"], r["curve"], checks=checks)
     elif isinstance(key, dsa.DSAPublicKey):
         r["type"] = "dsa"
         r["y"] = key.public_numbers().y
@@ -146,7 +152,7 @@ def _checkkey(key, checks, keyrecover=False):
         pub_b = key.public_bytes(encoding=serialization.Encoding.Raw,
                                  format=serialization.PublicFormat.Raw)
         r["pub"] = int.from_bytes(pub_b, byteorder="big")
-        r["results"] = checkall(r["pub"], checks=checks)
+        r["results"] = checkec(r["pub"], curve=r["curve"], checks=checks)
     elif isinstance(key, dh.DHPublicKey):
         r["type"] = "dh"
         try:
@@ -202,6 +208,21 @@ def checkdsa(y, p=0, checks=defaultchecks.keys()):
             r = callcheck(y, p=p)
         elif allchecks[check]["type"] == "all":
             r = callcheck(y)
+        else:
+            continue
+        if r is not False:
+            results[check] = r
+    return results
+
+
+def checkec(x, y=None, curve=None, checks=defaultchecks.keys()):
+    results = {}
+    for check in checks:
+        callcheck = allchecks[check]["function"]
+        if allchecks[check]["type"] == "ec":
+            r = callcheck(x, y=y, curve=curve)
+        elif allchecks[check]["type"] == "all":
+            r = callcheck(x)
         else:
             continue
         if r is not False:
