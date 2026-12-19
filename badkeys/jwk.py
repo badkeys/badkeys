@@ -14,6 +14,12 @@ def _ub64toint(b64):
     return int.from_bytes(raw, byteorder="big")
 
 
+def _ub64tobin(b64):
+    fb64 = b64.replace(" ", "").encode()
+    pad = b"=" * ((-len(fb64)) % 4)
+    return base64.urlsafe_b64decode(fb64 + pad)
+
+
 def checkjwk(key, checks, keyrecover=False):
     r = {}
     if not isinstance(key, dict) or "kty" not in key:
@@ -48,6 +54,13 @@ def checkjwk(key, checks, keyrecover=False):
             r["x"] = _ub64toint(key["x"])
             # no y coordinate for ed25519/ed448
             r["results"] = checkall(r["x"], checks=checks)
+        elif key["kty"] == "AKP":
+            if "alg" not in key or "pub" not in key or \
+               key["alg"] not in {"ML-DSA-44", "ML-DSA-65", "ML-DSA-87"}:
+                return {"type": "unparseable", "results": {}}
+            r["type"] = key["alg"].lower().replace("-", "")
+            r["pub"] = _ub64tobin(key["pub"])
+            r["results"] = checkall(r["pub"], checks=checks)
         else:
             return {"type": "unsupported", "results": {}}
     except (binascii.Error, UnicodeEncodeError):
