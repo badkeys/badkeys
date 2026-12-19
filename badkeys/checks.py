@@ -318,8 +318,9 @@ def checksshprivkey(sshkey, checks=defaultchecks.keys(), keyrecover=False):
     try:
         pkey = serialization.load_ssh_private_key(sshkey.encode(), password=None,
                                                   unsafe_skip_rsa_key_validation=True)
-    except ValueError as e:
+    except (ValueError, NotImplementedError) as e:
         # ValueError: defect keys
+        # NotImplementedError: EC with compressed curve point
         return _reterr("unparseable", e)
     except (cryptography.exceptions.UnsupportedAlgorithm, TypeError) as e:
         # UnsupportedAlgorithm: unsupported key types, e.g., sk-*
