@@ -55,8 +55,9 @@ def checkjwk(key, checks, keyrecover=False):
             # no y coordinate for ed25519/ed448
             r["results"] = checkec(r["x"], curve=r["curve"], checks=checks)
         elif key["kty"] == "AKP":
-            if "alg" not in key or "pub" not in key or \
-               key["alg"] not in {"ML-DSA-44", "ML-DSA-65", "ML-DSA-87"}:
+            if "alg" not in key or not isinstance(key["alg"], str) or \
+               key["alg"] not in {"ML-DSA-44", "ML-DSA-65", "ML-DSA-87"} or \
+               "pub" not in key or not isinstance(key["pub"], str):
                 return {"type": "unparseable", "results": {}}
             r["type"] = key["alg"].lower().replace("-", "")
             r["pub"] = _ub64tobin(key["pub"])
