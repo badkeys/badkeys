@@ -70,6 +70,13 @@ def checkdnskey(rec, checks, keyrecover=False):
             return {"type": "unparseable", "results": {}}
         r["curve"] = "ed448"
         r["x"] = int.from_bytes(key, byteorder="big")
+    if keytype in {18, 19}:  # ML-DSA-44
+        if len(key) != 1312:
+            return {"type": "unparseable", "results": {}}
+        r["type"] = "mldsa44"
+        r["pub"] = key
+        r["results"] = checkall(r["pub"], checks=checks)
+        return r
     if "x" in r:
         r["type"] = "ec"
         r["results"] = checkec(r["x"], curve=r["curve"], checks=checks)

@@ -30,6 +30,11 @@ class TestDnssec(unittest.TestCase):
         self.assertTrue(r["bits"] == 4096)
         self.assertTrue(r["e"] == (1 << 3064 | 1))
 
+        key = pathlib.Path(f"{TDPATH}/dnssec/dnssec-mldsa44.dnskey").read_text()
+        r = badkeys.checkdnskey(key, checks=["blocklist"])
+        self.assertTrue("blocklist" in r["results"])
+        self.assertTrue(r["type"] == "mldsa44")
+
     def test_dnssec(self):
         key = pathlib.Path(f"{TDPATH}/dnssec/dnssec-p256-rfc6605.dnskey").read_text()
         r = badkeys.checkdnskey(key, checks=["roca", "pattern", "sharedprimes", "fermat"])
@@ -50,6 +55,11 @@ class TestDnssec(unittest.TestCase):
         self.assertTrue(r["type"] == "rsa")
         self.assertTrue(r["bits"] == 4096)
         self.assertTrue(r["e"] == (1 << 3064 | 1))
+
+        key = pathlib.Path(f"{TDPATH}/dnssec/dnssec-mldsa44.dnskey").read_text()
+        r = badkeys.checkdnskey(key, checks=["roca", "pattern", "sharedprimes", "fermat"])
+        self.assertFalse(r["results"])
+        self.assertTrue(r["type"] == "mldsa44")
 
 
 if __name__ == "__main__":
