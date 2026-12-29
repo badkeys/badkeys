@@ -32,7 +32,7 @@ defaultchecks = {
     "roca": {
         "type": "rsa",
         "function": roca,
-        "desc": "Return of the Coopersmith Attack (ROCA) vulnerability",
+        "desc": "Return of the Coppersmith Attack (ROCA) vulnerability",
     },
     "rsainvalid": {
         "type": "rsa",
